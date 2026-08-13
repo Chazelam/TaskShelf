@@ -12,9 +12,110 @@
 <body>
 
 <header class="header">
-    <div class="container">
-        <h1>TaskShelf</h1>
-        <p></p>
+    <div class="container header-content">
+
+        <div>
+            <h1>TaskShelf</h1>
+            <p></p>
+        </div>
+
+        <div class="settings">
+            <button
+                id="settings-button"
+                class="settings-button"
+                aria-label="Настройки"
+                title="Настройки"
+            >
+                ⚙
+            </button>
+
+            <div
+                id="settings-panel"
+                class="settings-panel"
+            >
+                <h3>Настройки</h3>
+
+                <div class="setting">
+                    <div class="setting-header">
+                        <label>Тема</label>
+                    </div>
+
+                    <div class="theme-switch">
+                        <button
+                            id="theme-light"
+                            class="theme-option"
+                            data-theme="light"
+                        >
+                            Светлая
+                        </button>
+
+                        <button
+                            id="theme-dark"
+                            class="theme-option"
+                            data-theme="dark"
+                        >
+                            Тёмная
+                        </button>
+                    </div>
+                </div>
+
+
+                <div class="setting">
+
+                    <div class="setting-header">
+                        <label for="content-width">
+                            Ширина
+                        </label>
+
+                        <input
+                            id="content-width-number"
+                            type="number"
+                            min="700"
+                            max="1600"
+                            step="50"
+                        >
+                    </div>
+
+                    <input
+                        id="content-width"
+                        type="range"
+                        min="700"
+                        max="1600"
+                        step="50"
+                    >
+
+                </div>
+
+
+                <div class="setting">
+
+                    <div class="setting-header">
+                        <label for="font-size">
+                            Размер шрифта
+                        </label>
+
+                        <input
+                            id="font-size-number"
+                            type="number"
+                            min="14"
+                            max="24"
+                            step="1"
+                        >
+                    </div>
+
+                    <input
+                        id="font-size"
+                        type="range"
+                        min="14"
+                        max="24"
+                        step="1"
+                    >
+
+                </div>
+
+            </div>
+        </div>
+
     </div>
 </header>
 

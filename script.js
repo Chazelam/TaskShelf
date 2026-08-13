@@ -233,4 +233,235 @@ async function init() {
 }
 
 
+const settingsButton =
+    document.getElementById("settings-button");
+
+const settingsPanel =
+    document.getElementById("settings-panel");
+
+const themeLight =
+    document.getElementById("theme-light");
+
+const themeDark =
+    document.getElementById("theme-dark");
+
+const contentWidth =
+    document.getElementById("content-width");
+
+const contentWidthNumber =
+    document.getElementById("content-width-number");
+
+const fontSize =
+    document.getElementById("font-size");
+
+const fontSizeNumber =
+    document.getElementById("font-size-number");
+
+
+const DEFAULT_SETTINGS = {
+    theme: "light",
+    contentWidth: 1100,
+    fontSize: 18
+};
+
+function applyTheme(theme) {
+
+    document.body.classList.toggle(
+        "dark",
+        theme === "dark"
+    );
+
+    themeLight.classList.toggle(
+        "active",
+        theme === "light"
+    );
+
+    themeDark.classList.toggle(
+        "active",
+        theme === "dark"
+    );
+}
+
+function applyContentWidth(value) {
+
+    value = Number(value);
+
+    document.documentElement.style.setProperty(
+        "--content-width",
+        `${value}px`
+    );
+
+    contentWidth.value = value;
+    contentWidthNumber.value = value;
+}
+
+function applyFontSize(value) {
+
+    value = Number(value);
+
+    document.documentElement.style.setProperty(
+        "--font-size",
+        `${value}px`
+    );
+
+    fontSize.value = value;
+    fontSizeNumber.value = value;
+}
+
+function saveSettings() {
+
+    const settings = {
+        theme:
+            themeDark.classList.contains("active")
+                ? "dark"
+                : "light",
+
+        contentWidth:
+            Number(contentWidth.value),
+
+        fontSize:
+            Number(fontSize.value)
+    };
+
+    localStorage.setItem(
+        "taskshelf-settings",
+        JSON.stringify(settings)
+    );
+}
+
+function loadSettings() {
+
+    const saved =
+        localStorage.getItem(
+            "taskshelf-settings"
+        );
+
+    let settings = DEFAULT_SETTINGS;
+
+    if (saved) {
+        try {
+            settings = {
+                ...DEFAULT_SETTINGS,
+                ...JSON.parse(saved)
+            };
+        } catch {
+            settings = DEFAULT_SETTINGS;
+        }
+    }
+
+    applyTheme(settings.theme);
+
+    applyContentWidth(
+        settings.contentWidth
+    );
+
+    applyFontSize(
+        settings.fontSize
+    );
+}
+
+settingsButton.addEventListener(
+    "click",
+    (event) => {
+
+        event.stopPropagation();
+
+        settingsPanel.classList.toggle("open");
+
+        settingsButton.classList.toggle(
+            "active",
+            settingsPanel.classList.contains("open")
+        );
+    }
+);
+
+document.addEventListener(
+    "click",
+    (event) => {
+
+        if (!event.target.closest(".settings")) {
+
+            settingsPanel.classList.remove("open");
+
+            settingsButton.classList.remove("active");
+        }
+    }
+);
+
+themeLight.addEventListener(
+    "click",
+    () => {
+
+        applyTheme("light");
+
+        saveSettings();
+    }
+);
+
+
+themeDark.addEventListener(
+    "click",
+    () => {
+
+        applyTheme("dark");
+
+        saveSettings();
+    }
+);
+
+contentWidth.addEventListener(
+    "input",
+    () => {
+
+        applyContentWidth(
+            contentWidth.value
+        );
+
+        saveSettings();
+    }
+);
+
+contentWidthNumber.addEventListener(
+    "change",
+    () => {
+
+        let value =
+            Number(contentWidthNumber.value);
+
+        value = Math.max(700, Math.min(1600, value));
+
+        applyContentWidth(value);
+
+        saveSettings();
+    }
+);
+
+fontSize.addEventListener(
+    "input",
+    () => {
+
+        applyFontSize(
+            fontSize.value
+        );
+
+        saveSettings();
+    }
+);
+
+fontSizeNumber.addEventListener(
+    "change",
+    () => {
+
+        let value =
+            Number(fontSizeNumber.value);
+
+        value = Math.max(14, Math.min(24, value));
+
+        applyFontSize(value);
+
+        saveSettings();
+    }
+);
+
+loadSettings();
 init();
