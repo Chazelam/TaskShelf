@@ -43,18 +43,31 @@ def parse_task(block: str):
     }
 
 
-def parse_file(path: Path):
-    text = path.read_text(encoding="utf-8")
+def parse_topic(path: Path):
+    text = path.read_text(encoding="utf-8").strip()
 
     lines = text.splitlines()
 
-    title = lines[0].removeprefix("# ").strip()
+    if not lines:
+        raise ValueError(f"Файл пустой: {path}")
 
-    blocks = re.split(r"\n---+\n", text)
+    if not lines[0].startswith("# "):
+        raise ValueError(
+            f"В файле {path} отсутствует заголовок темы "
+            f"в формате '# Название темы'"
+        )
+
+    title = lines[0][2:].strip()
+
+    # Убираем заголовок темы
+    content = "\n".join(lines[1:]).strip()
+
+    # Разделяем задачи
+    blocks = re.split(r"\n---+\n", content)
 
     tasks = []
 
-    for block in blocks[1:]:
+    for block in blocks:
         task = parse_task(block)
 
         if task:
@@ -68,34 +81,72 @@ def parse_file(path: Path):
 
 
 def build():
-    DATA_DIR.mkdir(exist_ok=True)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    for path in CONTENT_DIR.rglob("*.md"):
-        relative_path = path.relative_to(CONTENT_DIR)
+    subjects = []
 
-        output_path = (
-            DATA_DIR
-            / relative_path.parent
-            / f"{relative_path.stem}.json"
-        )
+    for subject_dir in sorted(CONTENT_DIR.iterdir()):
 
-        output_path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+        if not subject_dir.is_dir():
+            continue
 
-        data = parse_file(path)
+        subject = {
+            "id": subject_dir.name,
+            "title": subject_dir.name,
+            "topics": [],
+        }
 
-        output_path.write_text(
-            json.dumps(
-                data,
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+        for path in sorted(subject_dir.glob("*.md")):
 
-        print(f"{path} -> {output_path}")
+            topic = parse_topic(path)
+
+            output_path = (
+                DATA_DIR
+                / subject_dir.name
+                / f"{path.stem}.json"
+            )
+
+            output_path.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+
+            output_path.write_text(
+                json.dumps(
+                    topic,
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+
+            subject["topics"].append({
+                "id": topic["id"],
+                "title": topic["title"],
+                "file": str(output_path),
+            })
+
+            print(f"{path} -> {output_path}")
+
+        if subject["topics"]:
+            subjects.append(subject)
+
+    index = {
+        "subjects": subjects
+    }
+
+    index_path = DATA_DIR / "index.json"
+
+    index_path.write_text(
+        json.dumps(
+            index,
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    print(f"\nGenerated: {index_path}")
 
 
 if __name__ == "__main__":

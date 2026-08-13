@@ -2,54 +2,108 @@ const categoriesElement = document.getElementById("categories");
 const tasksElement = document.getElementById("tasks");
 
 
-// Пока категории задаём вручную.
-// Позже build.py сможет генерировать этот список автоматически.
-const categories = [
-    {
-        id: "slices",
-        title: "Срезы строк",
-        file: "data/python/slices.json"
-    },
-    {
-        id: "integer-division",
-        title: "Целочисленное деление",
-        file: "data/python/integer-division.json"
-    },
-    {
-        id: "loops",
-        title: "Циклы",
-        file: "data/python/loops.json"
+async function loadIndex() {
+    const response = await fetch("data/index.json");
+
+    if (!response.ok) {
+        throw new Error("Не удалось загрузить структуру сайта");
     }
-];
 
-
-function markdownToHtml(text) {
-    return text
-        // code
-        .replace(/`([^`]+)`/g, "<code>$1</code>")
-
-        // bold
-        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-
-        // paragraphs
-        .split("\n\n")
-        .map(paragraph => `<p>${paragraph.replace(/\n/g, "<br>")}</p>`)
-        .join("");
+    return await response.json();
 }
 
 
-function renderCategories() {
-    categoriesElement.innerHTML = "";
+function markdownToHtml(text) {
+    // Сначала временно сохраняем блоки кода,
+    // чтобы их содержимое не обрабатывалось как Markdown.
+    const codeBlocks = [];
 
-    categories.forEach((category, index) => {
+    text = text.replace(
+        /```(?:\w+)?\n([\s\S]*?)```/g,
+        (_, code) => {
+            const id = codeBlocks.length;
+
+            codeBlocks.push(
+                `<pre><code>${escapeHtml(code.trim())}</code></pre>`
+            );
+
+            return `@@CODE_BLOCK_${id}@@`;
+        }
+    );
+
+    // Экранируем HTML в обычном тексте
+    text = escapeHtml(text);
+
+    // Inline code
+    text = text.replace(
+        /`([^`]+)`/g,
+        "<code>$1</code>"
+    );
+
+    // Bold
+    text = text.replace(
+        /\*\*([^*]+)\*\*/g,
+        "<strong>$1</strong>"
+    );
+
+    // Абзацы
+    text = text
+        .split(/\n\n+/)
+        .map(paragraph => {
+            return `<p>${paragraph.replace(/\n/g, "<br>")}</p>`;
+        })
+        .join("");
+
+    // Возвращаем блоки кода
+    codeBlocks.forEach((block, index) => {
+        text = text.replace(
+            `@@CODE_BLOCK_${index}@@`,
+            block
+        );
+    });
+
+    return text;
+}
+
+
+function escapeHtml(text) {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+
+function createSubject(subject) {
+
+    const element = document.createElement("section");
+
+    element.className = "subject";
+
+    const title = document.createElement("h2");
+
+    title.textContent = subject.title;
+
+    element.appendChild(title);
+
+
+    const topics = document.createElement("div");
+
+    topics.className = "topics";
+
+
+    subject.topics.forEach(topic => {
 
         const button = document.createElement("button");
 
         button.className = "category";
-        button.textContent = category.title;
+
+        button.textContent = topic.title;
 
         button.addEventListener("click", () => {
-            loadCategory(category);
+            loadTopic(topic);
 
             document
                 .querySelectorAll(".category")
@@ -60,27 +114,40 @@ function renderCategories() {
             button.classList.add("active");
         });
 
-        categoriesElement.appendChild(button);
+        topics.appendChild(button);
+    });
 
-        // Открываем первую категорию автоматически
-        if (index === 0) {
-            button.classList.add("active");
-            loadCategory(category);
-        }
+
+    element.appendChild(topics);
+
+    return element;
+}
+
+
+function renderSubjects(data) {
+
+    categoriesElement.innerHTML = "";
+
+    data.subjects.forEach(subject => {
+
+        const element = createSubject(subject);
+
+        categoriesElement.appendChild(element);
     });
 }
 
 
-async function loadCategory(category) {
+async function loadTopic(topic) {
 
     tasksElement.innerHTML = "<p>Загрузка...</p>";
 
     try {
-        const response = await fetch(category.file);
+
+        const response = await fetch(topic.file);
 
         if (!response.ok) {
             throw new Error(
-                `Не удалось загрузить ${category.file}`
+                `Не удалось загрузить ${topic.file}`
             );
         }
 
@@ -93,9 +160,7 @@ async function loadCategory(category) {
         console.error(error);
 
         tasksElement.innerHTML = `
-            <p>
-                Не удалось загрузить задачи.
-            </p>
+            <p>Не удалось загрузить задачи.</p>
         `;
     }
 }
@@ -104,6 +169,13 @@ async function loadCategory(category) {
 function renderTasks(data) {
 
     tasksElement.innerHTML = "";
+
+    const title = document.createElement("h1");
+
+    title.textContent = data.title;
+
+    tasksElement.appendChild(title);
+
 
     data.tasks.forEach(task => {
 
@@ -124,7 +196,9 @@ function renderTasks(data) {
                 task.hint
                     ? `
                         <details class="hint">
-                            <summary>Показать подсказку</summary>
+                            <summary>
+                                Показать подсказку
+                            </summary>
 
                             <div class="hint-content">
                                 ${markdownToHtml(task.hint)}
@@ -140,4 +214,23 @@ function renderTasks(data) {
 }
 
 
-renderCategories();
+async function init() {
+
+    try {
+
+        const data = await loadIndex();
+
+        renderSubjects(data);
+
+    } catch (error) {
+
+        console.error(error);
+
+        categoriesElement.innerHTML = `
+            <p>Не удалось загрузить список тем.</p>
+        `;
+    }
+}
+
+
+init();

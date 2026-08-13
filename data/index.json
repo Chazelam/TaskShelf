@@ -1,0 +1,25 @@
+{
+  "subjects": [
+    {
+      "id": "python",
+      "title": "python",
+      "topics": [
+        {
+          "id": "integer-division",
+          "title": "Целочисленное деление",
+          "file": "data/python/integer-division.json"
+        },
+        {
+          "id": "lists",
+          "title": "Списки",
+          "file": "data/python/lists.json"
+        },
+        {
+          "id": "slices",
+          "title": "Срезы",
+          "file": "data/python/slices.json"
+        }
+      ]
+    }
+  ]
+}
